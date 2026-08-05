@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Enciclopédia: Mitologia Grega — Batch 1+2 (incremental, deduplicado)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14100D; --panel:#1F1913; --card:#1B1611; --ink:#EDE6D6; --ink-dim:#B8AE99;
+    --line:#3f372f; --gold:#C9A227;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'EB Garamond',serif}
+  #app{display:flex;height:100vh;gap:12px;padding:18px}
+  #sidebar{width:320px;background:linear-gradient(180deg,var(--panel),#151110);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .nav-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .nav-item{padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-family:'Cinzel';text-align:left;display:flex;justify-content:space-between;align-items:center}
+  .nav-item.active{border-color:var(--gold);color:var(--gold);background:rgba(201,162,39,0.03)}
+  #search{width:100%;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);outline:none}
+  #suggestions{position:relative}
+  #main{flex:1;display:flex;flex-direction:column;gap:12px}
+  #toolbar{display:flex;align-items:center;justify-content:space-between}
+  .btn{padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-family:'Cinzel'}
+  #list{flex:1;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;background:linear-gradient(180deg,#0f0c0a00,transparent)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .card{background:var(--card);padding:10px;border-radius:8px;border:1px solid var(--line);cursor:pointer;min-height:80px;display:flex;flex-direction:column;justify-content:space-between}
+  .avatar{width:48px;height:48px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:'Cinzel'}
+  .grid-name{font-family:'Cinzel';font-size:16px;color:var(--gold);margin-bottom:4px}
+  .title{font-family:'Cinzel';font-size:15px;margin:6px 0 0}
+  .sub{color:var(--ink-dim);font-size:12px;margin:0}
+  #panel{width:840px;background:linear-gradient(180deg,var(--panel),#14100d);border:1px solid var(--line);border-radius:8px;padding:18px;overflow:auto}
+  .close{float:right;background:none;border:none;color:var(--ink-dim);cursor:pointer;font-size:22px}
+  .small-btn{display:inline-block;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-family:'EB Garamond';font-size:13px;margin-right:6px;margin-top:6px}
+  .rel-block{margin-top:18px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.03)}
+  .rel-title{font-family:'Cinzel';font-size:15px;color:var(--gold);margin-bottom:8px;letter-spacing:0.6px}
+  .rel-item{margin-top:6px}
+  .episode-title{font-weight:700;margin-top:6px;color:var(--ink);font-family:'Cinzel'; font-size:14px;}
+  .episode-text{margin-top:6px;color:var(--ink-dim); font-size:13px;}
+  .toggle-link{color:var(--gold);cursor:pointer;text-decoration:underline;font-size:13px}
+  .meta-line{color:var(--ink-dim);font-size:13px;margin-top:6px}
+  .character-name{font-family:'Cinzel',serif;font-size:34px;color:var(--gold);letter-spacing:0.8px;margin-bottom:6px;text-shadow:0 1px 0 rgba(0,0,0,0.4)}
+  .greek-name{font-family:'EB Garamond',serif;font-size:18px;color:var(--ink);margin-top:4px}
+  .count-badge{color:var(--ink-dim);font-size:12px}
+  @media (max-width:1200px){
+    #panel{display:none}
+    .grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:820px){
+    .grid{grid-template-columns:repeat(1,1fr)}
+    #panel{display:none}
+    #sidebar{width:240px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div>
+      <h2 style="margin:0;font-family:'Cinzel'">Enciclopédia — Mitologia Grega</h2>
+      <div style="color:var(--ink-dim);font-size:12px">Batch 1 + Batch 2 (parte A) — 100+ fichas em progresso</div>
+    </div>
+
+    <input id="search" placeholder="Buscar (Gaia, Urano, Cronos...)" />
+    <div id="suggestions"></div>
+
+    <nav class="nav-list" id="nav-list"></nav>
+
+    <div style="margin-top:auto;color:var(--ink-dim);font-size:12px">Hesíodo como tradição principal; variantes sinalizadas.</div>
+  </aside>
+
+  <main id="main">
+    <div id="toolbar">
+      <h3 id="view-title" style="margin:0;font-family:'Cinzel'">Núcleo ampliado — entrega incremental</h3>
+      <div><button class="btn" id="btn-show-all">Índice</button></div>
+    </div>
+
+    <section id="list">
+      <div id="grid" class="grid"></div>
+    </section>
+  </main>
+
+  <aside id="panel" aria-hidden="true">
+    <button class="close" id="panel-close">×</button>
+    <div id="panel-content"><em>Selecione um item para ver detalhes.</em></div>
+  </aside>
+</div>
+
+<script>
+/* categorias meta (rótulos singulares padronizados) */
+const CATEGORY_META = {
+  primordial: {label:'Deus primordial', section:'primordiais', color:'#7A63A8'},
+  titan: {label:'Titã', section:'titas', color:'#A9793A'},
+  olympian: {label:'Deus Olímpico', section:'olympicos', color:'#E0B23E'},
+  minor_divinity: {label:'Divindade menor', section:'ctonicas', color:'#5C8074'},
+  daimon: {label:'Personificação', section:'ctonicas', color:'#8B5FBF'},
+  nymph: {label:'Ninfa', section:'ctonicas', color:'#4BA3A0'},
+  monster: {label:'Monstro', section:'monstros', color:'#9A3030'},
+  giant: {label:'Gigante', section:'monstros', color:'#8C4A2F'},
+  hero: {label:'Herói', section:'heroes', color:'#C1622D'},
+  demigod: {label:'Semideus', section:'heroes', color:'#D18B3B'},
+  mortal: {label:'Mortal', section:'heroes', color:'#6E6B66'}
+};
+
+/* rótulos específicos por id (overrides) */
+const SPECIAL_LABELS = {
+  "medusa": "Górgona",
+  "stheno": "Górgona",
+  "euryale": "Górgona",
+  "lachesis": "Moira",
+  "laquesis": "Moira"
+};
+
+/* --- Dados: Batch 1 (corrigido/enriquecido) + Batch 2 Parte A (50 novas fichas) --- */
+const DATA = {
+  "characters":[
+    {"id":"chaos","n":"Caos","g":"Χάος","translit":"Kháos","r":"","c":"primordial","definition":"Princípio abissal primordial; a primeira realidade a existir na tradição hesiódica, anterior a qualquer deus, forma ou ordem.","etymology":"Do grego Χάος, ligado ao verbo χαίνω ('abrir-se', 'escancarar-se'); o sentido original é o de uma fenda ou abismo, não de desordem — leitura que só se consolida em desenvolvimentos semânticos bem posteriores.","narrative":"Caos não governa nem participa de conflitos; sua função é puramente cosmogônica, representando a condição inicial da existência da qual emergem as primeiras entidades primordiais.","episodes":[{"title":"A abertura do cosmos","text":"Hesíodo situa Caos como a primeira coisa a existir, antes mesmo de Gaia. Após dar origem, direta ou indiretamente, às primeiras entidades primordiais, não volta a ter papel narrativo ativo."}],"iconography":"A arte grega antiga não representa Caos de forma antropomórfica; tradições filosóficas e órficas posteriores o concebem como um vazio ilimitado ou abismo anterior à criação.","variants":[{"text":"Cosmogonias órficas atribuem a Caos posições distintas na sequência cosmogônica, por vezes dividindo seu protagonismo com outras entidades primordiais."}],"sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Ovídio, Metamorfoses (adaptação romana)","level":3}]},
+    {"id":"gaia","n":"Gaia","g":"Γαῖα (também Γῆ)","translit":"Gaia / Gê","r":"Terra","c":"primordial","definition":"Personificação da Terra; matriz geradora de numerosas linhagens divinas e monstruosas, e uma das entidades mais ativas entre os primordiais.","etymology":"Γαῖα (também Γῆ) = 'Terra'; forma anterior ao grego clássico, com cognatos em outras línguas indo-europeias.","relations":{"parents":{"primary":["chaos"],"source":{"text":"Hesíodo"}},"descendants_by_consort":[{"consort":null,"label":"Descendência (sem consorte)","items":["urano","pontus"]},{"consort":"urano","label":"Descendência com Urano","items":["cronos","oceanus","hyperion","coeus","crius","iapetus","theia","reia","themis","mnemosyne","phoebe","tethys"]},{"consort":"pontus","label":"Descendência com Ponto","items":["nereu","taumante","phorcys","ceto","euribia"]}]},"narrative":"Diferente de Caos, Gaia é uma entidade ativa e volitiva desde o início da Teogonia — gera descendência tanto por partenogênese quanto em união com Urano, e intervém diretamente nos conflitos entre gerações divinas, geralmente ao lado dos filhos mais jovens contra o poder estabelecido.","episodes":[{"title":"A geração de Urano, Ponto e Ureia","text":"Gaia gera sozinha, sem consorte, o Céu estrelado (Urano) igual a si em grandeza para cobri-la por completo, as Montanhas e o Mar estéril (Ponto)."},{"title":"O plano contra Urano","text":"Enfurecida por Urano esconder alguns de seus filhos nas profundezas da Terra, forja uma foice de adamante e convoca os filhos titãs à vingança; apenas Cronos aceita o plano."}],"iconography":"Frequentemente representada como uma mulher que emerge da terra, por vezes apenas da cintura para cima.","sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Apolodoro, Biblioteca","level":2}]},
+    {"id":"urano","n":"Urano","g":"Οὐρανός","translit":"Ouranós","r":"Urano","c":"primordial","definition":"O Céu primordial, consorte de Gaia e progenitor dos Titãs; figura central na sucessão geracional.","etymology":"Relacionado ao firmamento.","relations":{"parents":{"primary":["gaia"],"source":{"text":"Hesíodo"}},"descendants":["cronos","oceanus","hyperion","coeus","crius","iapetus","theia","reia","themis","mnemosyne","phoebe","tethys"]},"episodes":[{"title":"O aprisionamento dos filhos","text":"Urano prende os Ciclopes e Hecatônquiros no ventre de Gaia, provocando seu sofrimento."},{"title":"A castração de Urano","text":"Cronos, instigado por Gaia, castra Urano com uma foice de adamante, pondo fim ao seu domínio."},{"title":"A profecia","text":"Anuncia que um de seus filhos derrubará o senhor do poder, instaurando o padrão de sucessões divinas."}],"sources":[{"text":"Hesíodo, Teogonia","level":1}]},
+    {"id":"tartaro","n":"Tártaro","g":"Τάρταρος","translit":"Tártaros","r":"","c":"primordial","definition":"Entidade primordial personificada e, ao mesmo tempo, o abismo mais profundo do cosmos, tão distante da superfície da Terra quanto o céu está dela.","relations":{"parents":{"primary":["chaos"],"source":{"text":"Hesíodo"}}},"narrative":"Tártaro designa tanto um deus primordial quanto o próprio lugar de confinação — ambiguidade presente já em Hesíodo, que trata as duas dimensões sem separá-las claramente.","episodes":[{"title":"Prisão dos Titãs","text":"Após a Titanomaquia, Zeus lança os Titãs derrotados no Tártaro, guardados pelos Hecatônquiros."}],"sources":[{"text":"Hesíodo, Teogonia","level":1}]},
+    {"id":"erebo","n":"Érebo","g":"Ἔρεβος","translit":"Érebos","r":"Erebo","c":"primordial","definition":"Personificação da escuridão primordial, associada às trevas mais profundas do cosmos, frequentemente empregada como sinônimo poético do próprio submundo.","relations":{"parents":{"primary":["chaos"],"source":{"text":"Hesíodo"}},"descendants":["aether","hemera"]},"narrative":"Unido a Nix, gera Éter e Hêmera — o nascimento da luz a partir da união da escuridão primordial com a Noite.","sources":[{"text":"Hesíodo, Teogonia","level":1}]},
+    {"id":"nix","n":"Nix","g":"Νύξ","translit":"Núx","r":"Nox","c":"primordial","definition":"Personificação primordial da Noite, uma das entidades mais antigas e respeitadas da mitologia grega; mesmo Zeus evita contrariá-la diretamente.","etymology":"Νύξ significa simplesmente 'noite', palavra do estrato mais antigo do vocabulário grego, com cognatos em diversas línguas indo-europeias.","relations":{"parents":{"primary":["chaos"],"source":{"text":"Hesíodo"}}},"narrative":"Simboliza tudo o que permanece oculto aos sentidos. Na Teogonia completa, sua descendência é excepcionalmente numerosa — Hipnos, Tânato, as Moiras e diversas outras personificações abstratas.","episodes":[{"title":"O respeito de Zeus","text":"Na Ilíada, Homero relata que Hipnos, perseguido pela ira de Zeus, refugia-se junto a Nix — e Zeus, temendo desagradar a Noite, contém sua fúria."}],"iconography":"Costuma aparecer como uma mulher envolta em vestes escuras, por vezes conduzindo uma carruagem através do céu noturno.","sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Homero, Ilíada, XIV.256–261","level":1}]},
+    {"id":"eros","n":"Eros (primordial)","g":"Ἔρως","translit":"Éros","r":"Cupido","c":"primordial","definition":"Na tradição hesiódica, força primordial de atração que impulsiona toda geração subsequente no cosmos — 'o mais belo entre os deuses imortais'.","relations":{"parents":{"primary":["chaos"],"source":{"text":"Hesíodo"}}},"variants":[{"text":"Distinto do Eros posterior, concebido em tradições clássicas como filho de Afrodite e Ares — a EGMG trata as duas figuras separadamente por serem, na prática, concepções distintas do mesmo nome."}],"sources":[{"text":"Hesíodo, Teogonia, vv. 120–122","level":1}]},
+    {"id":"aether","n":"Éter","g":"Αἰθήρ","translit":"Aithér","r":"Aether","c":"primordial","definition":"Personificação do ar luminoso e puro que preenche a atmosfera superior habitada pelos deuses, distinto do ar comum que envolve os mortais.","relations":{"parents":{"primary":["erebo","nix"],"source":{"text":"Hesíodo"}}},"sources":[{"text":"Hesíodo, Teogonia, vv. 124–125","level":1}]},
+    {"id":"hemera","n":"Hêmera","g":"Ἡμέρα","translit":"Hêméra","r":"Dies","c":"primordial","definition":"Personificação do Dia. Segundo Hesíodo, ela e a mãe Nix atravessam o mesmo limiar de bronze em sentidos opostos, de modo que Dia e Noite nunca se encontram sob o mesmo teto.","relations":{"parents":{"primary":["erebo","nix"],"source":{"text":"Hesíodo"}}},"sources":[{"text":"Hesíodo, Teogonia, vv. 124–125, 748–751","level":1}]},
+
+    {"id":"cronos","n":"Cronos","g":"Κρόνος","translit":"Krónos","r":"Saturno","c":"titan","definition":"Titã que castra Urano; pai (com Reia) da geração olímpica; personagem central nas narrativas de sucessão entre gerações divinas.","relations":{"parents":{"primary":["urano","gaia"],"source":{"text":"Hesíodo"}},"spouse":["reia"],"descendants_by_consort":[{"consort":"reia","label":"Descendência com Reia","items":["zeus","hera","poseidon","hades","demeter","hestia"]}]},"episodes":[{"title":"A castração de Urano","text":"Seguindo o plano de Gaia, Cronos usa uma foice de adamante para castrar Urano, separando o Céu da Terra e liberando as gerações posteriores. Este ato reorganiza radicalmente a ordem cósmica."},{"title":"O devorar dos filhos","text":"Para evitar a profecia que o anuncia destronado por um filho, Cronos devora cada criança que Reia lhe dá. Esse gesto violento marca o drama familiar e prepara o cenário mítico da libertação futura por Zeus."},{"title":"A queda e a sucessão olímpica","text":"Reia salva Zeus (substituindo-o por uma pedra); Zeus cresce, força Cronos a vomitar os irmãos e, após convulsões que incluem a Titanomaquia, estabelece a soberania olímpica — um novo paradigma geracional."}],"sources":[{"text":"Hesíodo, Teogonia","level":1}]},
+
+    {"id":"reia","n":"Reia","g":"Ῥέα","translit":"Rhéa","r":"Reia","c":"titan","definition":"Titânide, esposa de Cronos e mãe dos deuses olímpicos centrais; salva Zeus da devoração.","relations":{"parents":{"primary":["urano","gaia"],"source":{"text":"Hesíodo"}},"spouse":["cronos"]},"sources":[{"text":"Hesíodo, Teogonia","level":1}]},
+    {"id":"oceanus","n":"Oceano","g":"Ὠκεανός","translit":"Okeanós","r":"Oceanus","c":"titan","definition":"Titã que personifica o grande rio circundante do mundo; pai de numerosas ninfas aquáticas.","relations":{"parents":{"primary":["urano","gaia"],"source":{"text":"Hesíodo"}}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"hyperion","n":"Hiperíon","g":"Ὑπερίων","translit":"Hyperíon","r":"Hyperion","c":"titan","definition":"Titã associado ao céu e aos astros em leituras posteriores.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"coeus","n":"Ceo","g":"Κῆος","translit":"Coeus","r":"Coeus","c":"titan","definition":"Titã ligado a aspectos do intelecto celeste em leituras interpretativas.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"crius","n":"Crius","g":"Κριός","translit":"Crius","r":"Crius","c":"titan","definition":"Titã entre os doze canonizados por Hesíodo; função pouco detalhada nas fontes arcaicas.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"iapetus","n":"Iapeto","g":"Ἰαπετός","translit":"Iapetos","r":"Iapetus","c":"titan","definition":"Titã ancestral de linhagens humanas por Prometeu, Atlas e outros em tradições posteriores.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"theia","n":"Teia","g":"Θεία","translit":"Theía","r":"Theia","c":"titan","definition":"Titânide vinculada ao brilho; mãe variadamente de Hélio, Selene e Eos em tradições posteriores.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"themis","n":"Têmis","g":"Θέμις","translit":"Thémis","r":"Themis","c":"titan","definition":"Titânide associada à ordem e lei primordial; figura normativa em genealogias posteriores.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"mnemosyne","n":"Mnemosine","g":"Μνημοσύνη","translit":"Mnemosýnē","r":"Mnemosyne","c":"titan","definition":"Titânide da memória; mãe das Musas na tradição com Zeus.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"phoebe","n":"Febe","g":"Φοίβη","translit":"Phoibē","r":"Phoebe","c":"titan","definition":"Titânide com associações iluminatórias em certos quadros posteriores.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"tethys","n":"Tétis","g":"Τηθύς","translit":"Tēthýs","r":"Tethys","c":"titan","definition":"Titânide ligada às águas e à maternidade de rios e ninfas; esposa de Oceano em genealogias posteriores.","relations":{"parents":{"primary":["urano","gaia"]}},"sources":[{"text":"Hesíodo","level":1}]},
+
+    {"id":"zeus","n":"Zeus","g":"Ζεύς","translit":"Zeús","r":"Júpiter","c":"olympian","definition":"Régente do Olimpo, senhor do raio e árbitro da justiça e da hospitalidade; figura central da religião e da mitologia grega.","etymology":"Nome indo-europeu ligado a noções de brilho do céu; raiz comparável ao sânscrito *Dyaus* (céu diurno).","relations":{"parents":{"primary":["cronos","reia"],"source":{"text":"Hesíodo"}}},"narrative":"Filho de Cronos e Reia, liberta seus irmãos e conduz a vitória olímpica.","episodes":[{"title":"Nascimento e sobrevivência","text":"Reia salva Zeus da devoração de Cronos ao substituí-lo por uma pedra; Zeus cresce escondido em Creta e prepara a libertação dos irmãos."},{"title":"A Titanomaquia","text":"Zeus lidera a nova geração contra os Titãs, com auxílio de Ciclopes (que lhe forjam o raio) e dos Hecatônquiros; vitória que estabelece a ordem olímpica."},{"title":"Estabelecimento do poder","text":"Após a derrota dos Titãs, Zeus, Poseidon e Hades repartem o cosmos por sorteio."},{"title":"Funções reguladoras","text":"Zeus aparece como juiz último, mantendo a ordem e os juramentos."},{"title":"Relacionamentos e descendência","text":"Numerosas uniões geram heróis e linhagens."}],"iconography":"Raio, cetro, águia.","variants":[{"text":"Tradições locais e órficas oferecem ênfases diferentes."}],"sources":[{"text":"Hesíodo; Homero","level":1}]},
+    {"id":"hera","n":"Hera","g":"Ἥρα","translit":"Hḗra","r":"Juno","c":"olympian","definition":"Deusa do casamento, das alianças e da ordem social; esposa e irmã de Zeus.","relations":{"parents":{"primary":["cronos","reia"],"source":{"text":"Hesíodo"}},"spouse":["zeus"]},"episodes":[{"title":"Hostilidade contra amantes de Zeus","text":"Hera persegue amantes e filhos de Zeus em várias narrativas."},{"title":"Culto e festas","text":"Heraia e outros ritos nupciais mostram seu papel social."}],"iconography":"Diadema, cetro.","sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"poseidon","n":"Poseidon","g":"Ποσειδῶν","translit":"Poseidōn","r":"Netuno","c":"olympian","definition":"Deus do mar e dos terremotos; figura que articula forças aquáticas e telúricas.","relations":{"parents":{"primary":["cronos","reia"],"source":{"text":"Hesíodo"}}},"episodes":[{"title":"Divisão dos domínios","text":"Após a vitória olímpica, Poseidon recebe o mar como sua esfera por sorteio."},{"title":"Rivalidades urbanas","text":"Contendas por patronagem (ex.: Atenas) mostram sua força simbólica."}],"iconography":"Tridente; carruagens marinhas.","sources":[{"text":"Hesíodo; tradição clássica","level":1}]},
+    {"id":"demeter","n":"Deméter","g":"Δημήτηρ","translit":"Dēmētēr","r":"Ceres","c":"olympian","definition":"Deusa da agricultura e dos ciclos da terra.","sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"hestia","n":"Héstia","g":"Ἑστία","translit":"Hestía","r":"Vesta","c":"olympian","definition":"Deusa do lar e do fogo doméstico.","sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"hades","n":"Hades","g":"ᾍδης","translit":"Háidēs","r":"Plutão","c":"olympian","definition":"Regente do submundo e dos mortos.","relations":{"parents":{"primary":["cronos","reia"],"source":{"text":"Hesíodo"}}},"episodes":[{"title":"O rapto de Perséfone","text":"Hades rapta Perséfone; mito que explica ciclos sazonais."}],"iconography":"Cérbero; cetro.","sources":[{"text":"Hesíodo","level":1}]},
+    {"id":"apollo","n":"Apolo","g":"Ἀπόλλων","translit":"Apóllōn","c":"olympian","definition":"Deus da profecia, da música, do arco e da cura; senhor do oráculo de Delfos e uma das divindades mais veneradas do panteão grego.","etymology":"Etimologia incerta; propostas incluem raízes pré-gregas ou anatólias (comparado ao hitita/luvita Apaliuna), sem consenso entre os filólogos.","relations":{"parents":{"primary":["zeus","leto"],"source":{"text":"Hesíodo; Homero"}}},"narrative":"Irmão gêmeo de Ártemis, nascido na ilha errante de Delos após a perseguição de Leto por Hera; associado à harmonia, à profecia e ao equilíbrio, em contraste com o excesso dionisíaco.","episodes":[{"title":"O nascimento em Delos","text":"Perseguida por Hera, Leto encontra refúgio na ilha flutuante de Delos, único lugar disposto a acolhê-la, onde dá à luz Apolo e Ártemis."},{"title":"A morte de Píton","text":"Ainda jovem, Apolo mata a serpente Píton, guardiã de Delfos, e funda ali seu santuário oracular mais importante."},{"title":"O castigo de Níobe","text":"Junto com Ártemis, extermina os filhos de Níobe como punição por ela se vangloriar de ter mais filhos que Leto."},{"title":"Dafne","text":"Perseguindo a ninfa Dafne, vê-a transformar-se em loureiro para escapar-lhe — planta que se torna seu símbolo permanente."}],"iconography":"Lira, arco e flechas, loureiro, trípode oracular.","variants":[{"text":"Algumas leituras modernas associam a origem do culto apolíneo a influências do Oriente Próximo ou da Anatólia, refletidas na etimologia incerta do nome — hipótese filológica, não tradição antiga, registrada aqui apenas como nota."}],"sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Homero, Hinos Homéricos a Apolo","level":2},{"text":"Apolodoro, Biblioteca","level":2}]},
+    {"id":"artemis","n":"Ártemis","g":"Ἄρτεμις","translit":"Ártemis","r":"Diana","c":"olympian","definition":"Deusa caçadora, protetora dos animais selvagens, dos espaços não cultivados e dos partos; irmã gêmea de Apolo.","etymology":"Etimologia incerta, possivelmente pré-grega; não há consenso filológico sobre sua origem.","relations":{"parents":{"primary":["zeus","leto"],"source":{"text":"Hesíodo; Homero"}}},"narrative":"Deusa virgem por escolha, associada à caça, aos limiares entre infância e vida adulta, e à proteção de mulheres no parto.","episodes":[{"title":"O nascimento em Delos","text":"Nasce em Delos junto de Apolo; em algumas tradições, nasce primeiro e auxilia a mãe no parto do irmão."},{"title":"Actéon","text":"O caçador Actéon a vê banhar-se; como punição, é transformado em cervo e devorado pelos próprios cães."},{"title":"O castigo de Níobe","text":"Junto com Apolo, mata os filhos de Níobe em vingança por sua hybris contra Leto."},{"title":"Ifigênia em Áulis","text":"Exige (ou, em versões alternativas, resgata) o sacrifício de Ifigênia antes da partida da frota grega para Troia."}],"iconography":"Arco, flechas, cervo, por vezes acompanhada de cães de caça.","variants":[{"text":"A associação de Ártemis com a Lua é majoritariamente pós-clássica; nas fontes arcaicas ela é sobretudo deusa da caça e da natureza selvagem, distinta da titânide Selene."}],"sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Homero, Ilíada","level":1},{"text":"Homero, Hinos Homéricos","level":2}]},
+    {"id":"athena","n":"Atena","g":"Ἀθηνᾶ","translit":"Athēnâ","r":"Minerva","c":"olympian","definition":"Deusa da sabedoria estratégica, da guerra justa e dos ofícios; padroeira de Atenas, nascida já adulta e armada da cabeça de Zeus.","etymology":"Etimologia incerta, provavelmente pré-grega; o nome está ligado ao da própria cidade de Atenas, sem que se saiba qual deu origem ao outro.","relations":{"parents":{"primary":["zeus","metis"],"source":{"text":"Hesíodo"}}},"narrative":"Temendo uma profecia de que um filho de Métis o destronaria, Zeus engole a titânide grávida; Atena nasce tempos depois da cabeça do próprio Zeus, já adulta e em armadura completa.","episodes":[{"title":"O nascimento da cabeça de Zeus","text":"Após Zeus engolir Métis grávida, sente fortes dores de cabeça; Hefesto (em algumas versões, Prometeu) abre-lhe o crânio com um machado, e Atena salta já armada e com o brado de guerra."},{"title":"A disputa por Atenas","text":"Compete com Poseidon pela patronagem da cidade; ao oferecer a oliveira, considerada mais útil que a fonte salgada de Poseidon, é escolhida padroeira."},{"title":"Aracne","text":"Transforma em aranha a tecelã Aracne, que ousara desafiá-la e igualá-la em talento."},{"title":"Auxílio a heróis","text":"Orienta e protege heróis como Perseu, Héracles, Belerofonte e Odisseu em suas provações."}],"iconography":"Elmo, égide com a cabeça de Medusa, coruja, oliveira, lança.","variants":[{"text":"Vestígios de culto minoico e micênico a uma 'senhora do palácio' são por vezes associados por estudiosos modernos a uma origem pré-helênica da deusa — hipótese arqueológica, não tradição textual antiga."}],"sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Homero, Ilíada; Odisseia","level":1}]},
+    {"id":"ares","n":"Ares","g":"Ἄρης","translit":"Árēs","r":"Marte","c":"olympian","definition":"Deus da guerra violenta e do combate bruto; figura mal-vista entre os próprios deuses, em contraste com a guerra estratégica de Atena.","relations":{"parents":{"primary":["zeus","hera"],"source":{"text":"Hesíodo; Homero"}}},"narrative":"Personifica o furor sanguinário da batalha, sem a disciplina ou o cálculo associados a Atena; amante de Afrodite apesar do casamento dela com Hefesto.","episodes":[{"title":"O caso com Afrodite","text":"Hefesto, avisado por Hélio, tece uma rede invisível e flagra Ares e Afrodite juntos, expondo-os ao riso dos demais deuses."},{"title":"Ferido por Diomedes","text":"Na Guerra de Troia, é ferido pelo herói Diomedes com o auxílio direto de Atena."},{"title":"O aprisionamento pelos Alóadas","text":"É capturado e mantido preso num vaso de bronze pelos gigantes gêmeos Oto e Efialtes, sendo libertado por Hermes."}],"iconography":"Lança, elmo, escudo; por vezes acompanhado de Deimos e Fobos, personificações do Terror e do Medo.","sources":[{"text":"Homero, Ilíada","level":1},{"text":"Hesíodo, Teogonia","level":1}]},
+    {"id":"aphrodite","n":"Afrodite","g":"Ἀφροδίτη","translit":"Aphrodítē","r":"Vênus","c":"olympian","definition":"Deusa do amor, do desejo e da beleza; segundo Hesíodo, nascida da espuma do mar formada pelos genitais decepados de Urano.","etymology":"Popularmente associada a ἀφρός ('espuma'), em consonância com o próprio mito hesiódico de seu nascimento — ainda que a etimologia real seja debatida entre os filólogos.","relations":{"parents":{"primary":["urano"],"source":{"text":"Hesíodo, Teogonia"},"alternatives":[{"parents":["zeus","dione"],"source":{"text":"Homero, Ilíada"},"note":"Tradição homérica alternativa, que a trata como filha de Zeus e da titânide Dione; a EGMG adota Hesíodo como principal, seguindo a Regra 1."}]},"spouse":["hephaestus"]},"narrative":"Nasce já adulta da espuma marinha formada onde caem os genitais de Urano, castrado por Cronos; emerge perto de Citera e depois de Chipre, ilhas que lhe são sagradas.","episodes":[{"title":"O nascimento da espuma","text":"Do sangue e dos genitais de Urano lançados ao mar forma-se uma espuma branca (aphrós) da qual emerge Afrodite, já em plena beleza."},{"title":"O Julgamento de Páris","text":"Vencedora do concurso de beleza entre deusas, promete a Páris a mulher mais bela do mundo, Helena — desencadeando a Guerra de Troia."},{"title":"O flagrante com Ares","text":"É surpreendida com Ares pelo marido Hefesto, que os prende numa rede invisível diante do riso dos demais deuses."},{"title":"Adônis","text":"Apaixona-se pelo jovem mortal Adônis, morto por um javali — episódio central em tradições posteriores sobre morte e renascimento sazonal."}],"iconography":"Pomba, concha, cinto mágico (kestós himás), murta.","sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Homero, Ilíada","level":1},{"text":"Homero, Hinos Homéricos","level":2}]},
+    {"id":"hephaestus","n":"Hefesto","g":"Ἥφαιστος","translit":"Hēphaistos","r":"Vulcano","c":"olympian","definition":"Deus ferreiro, patrono dos artesãos e forjador das armas e objetos mágicos dos deuses; coxo desde o nascimento ou por castigo.","relations":{"parents":{"primary":["hera"],"source":{"text":"Hesíodo, Teogonia"},"alternatives":[{"parents":["zeus","hera"],"source":{"text":"Homero"},"note":"Tradições homéricas posteriores tendem a tratá-lo como filho de Zeus e Hera em conjunto; a EGMG adota a versão hesiódica (Hera sozinha) como principal."}]},"spouse":["aphrodite"]},"narrative":"Segundo Hesíodo, é gerado por Hera sozinha, por partenogênese, em retaliação ao nascimento de Atena da cabeça de Zeus sem sua participação.","episodes":[{"title":"O nascimento e a rejeição","text":"Hera, envergonhada da deformidade do filho, lança-o do Olimpo; ele é recolhido e criado em segredo no fundo do mar pelas divindades marinhas Tétis e Eurínome."},{"title":"O trono vingativo","text":"Já adulto, forja um trono mágico que aprisiona Hera ao sentar-se nele; só a liberta após a intervenção persuasiva de Dioniso."},{"title":"O flagrante com Ares e Afrodite","text":"Tece uma rede de metal invisível para capturar a esposa Afrodite e Ares em flagrante, expondo-os ao riso dos demais deuses."},{"title":"Forjador dos deuses","text":"Cria o raio de Zeus, a égide de Atena, e, na tradição homérica, as armas de Aquiles a pedido de Tétis."}],"iconography":"Martelo, bigorna, tenaz, por vezes representado coxo e sobre um carro mecânico de sua própria invenção.","variants":[{"text":"Hesíodo narra Hefesto como filho só de Hera; a tradição homérica e posterior tende a apresentá-lo como filho de Zeus e Hera em conjunto."}],"sources":[{"text":"Hesíodo, Teogonia","level":1},{"text":"Homero, Ilíada; Odisseia","level":1}]},
+
+    {"id":"heracles","n":"Héracles","g":"Ἡρακλῆς","translit":"Hēraklēs","r":"Hércules","c":"hero","definition":"Semideus famoso pelos Doze Trabalhos.","episodes":[{"title":"Doze Trabalhos","text":"Trabalhos que expiam crimes e afirmam o estatuto heroico."}],"sources":[{"text":"Tradições heroicas","level":2}]},
+    {"id":"perseu","n":"Perseu","g":"Περσεύς","translit":"Perseus","c":"hero","definition":"Herói que decapita Medusa e salva Andromeda.","episodes":[{"title":"A cabeça de Medusa","text":"Uso apotropaico e simbologia do Gorgoneion."}],"sources":[{"text":"Apolodoro","level":2}]},
+    {"id":"medusa","n":"Medusa","g":"Μέδουσα","translit":"Médousa","c":"monster","definition":"Uma das Górgonas; decapitada por Perseu.","episodes":[{"title":"Decapitação","text":"Perseu usa um escudo reflexo e corta a cabeça de Medusa; do sangue nascem Pégaso e Crisaor."}],"sources":[{"text":"Tradição mítica","level":2}]},
+    {"id":"typhon","n":"Tifão","g":"Τυφῶν","translit":"Týphōn","c":"monster","definition":"Monstro cataclísmico e inimigo dos deuses olímpicos.","episodes":[{"title":"Batalha com Zeus","text":"Tifão é derrotado e aprisionado; mito que simboliza a restauração da ordem."}],"sources":[{"text":"Hesíodo; tradições posteriores","level":2}]},
+    {"id":"ceto","n":"Ceto","g":"Κητώ","translit":"Ketō","c":"monster","definition":"Grande criatura marinha; ancestral de monstros marinhos.","sources":[{"text":"Tradições mitológicas","level":2}]},
+    {"id":"hydra","n":"Hidra","g":"Ὕδρα","translit":"Hýdra","c":"monster","definition":"Monstro com múltiplas cabeças derrotado por Héracles.","sources":[{"text":"Tradições heroicas","level":2}]},
+    {"id":"cerberus","n":"Cérbero","g":"Κέρβερος","translit":"Kérberos","c":"monster","definition":"Cão guardião do Hades.","sources":[{"text":"Tradições heroicas","level":2}]},
+
+    {"id":"jason_expanded","n":"Jasão (Argonauta)","translit":"Iásōn","c":"hero","definition":"Líder dos Argonautas na busca do Velocino de Ouro; figura de expedição e coalizão de heróis.","narrative":"Expedição que reúne heróis e projetos políticos; conflitos amorosos e traições marcam o retorno.","episodes":[{"title":"Velocino de Ouro","text":"A expedição a Cólquida e as provas (Medeia) compõem o núcleo narrativo de Jasão."}],"sources":[{"text":"Tradições épicas","level":2}]},
+    {"id":"achilles_expanded","n":"Aquiles","g":"Ἀχιλλεύς","translit":"Achílleus","c":"hero","definition":"Herói central da Guerra de Troia; sua cólera e destino moldam a ética guerrera homerica.","narrative":"Figura de excelência combativa, tragicamente limitada por destino e vulnerabilidade (calcanhar).","episodes":[{"title":"Raiva no campo","text":"A Ilíada explora sua ira, retirada do combate e retorno, definindo o ethos heroico."},{"title":"Morte de Aquiles","text":"Morte por Paris (ou por intervenção divina) conclui a trajetória heroica."}],"sources":[{"text":"Homero, Ilíada","level":1}]},
+    {"id":"odysseus_expanded","n":"Odisseu","g":"Ὀδυσσεύς","translit":"Odysseús","c":"hero","definition":"Rei engenhoso de Ítaca; protagonista da Odisseia, arquétipo do astuto europeu grego.","narrative":"Retorno de Troia marcado por testes, encantamentos e encontros com seres liminares (Circe, Cila, Calipso).","episodes":[{"title":"A viagem de retorno","text":"Ciclos de provações que testam inteligência e resistência moral."},{"title":"Reintegração em Ítaca","text":"O retorno e a retomada do trono simbolizam regeneração social e pessoal."}],"sources":[{"text":"Homero, Odisseia","level":1}]},
+    {"id":"bellerophon","n":"Belerofonte","g":"Βελλεροφόντης","translit":"Bellerophóntēs","c":"hero","definition":"Herói que domou Pégaso e derrotou a Quimera."},
+    {"id":"meleager","n":"Meleagro","g":"Μελέαγρος","translit":"Meleágros","c":"hero","definition":"Líder da caçada ao Javali de Calidão."},
+    {"id":"orpheus_expanded","n":"Orfeu","g":"Ὀρφεύς","translit":"Orpheús","c":"hero","definition":"Músico cujo canto seduz seres e deuses; desce ao Hades por Eurídice numa tentativa de reversão da morte.","episodes":[{"title":"Descida ao Hades","text":"Orfeu negocia com Hades e Perséfone a libertação de Eurídice, falhando por olhar prematuro."},{"title":"Legado musical","text":"Tradição órfica influencia cultos e poéticas de salvação."}],"sources":[{"text":"Tradições órficas","level":2}]},
+    {"id":"cadmus_expanded","n":"Cadmo","g":"Κάδμος","translit":"Kádmos","c":"hero","definition":"Fundador de Tebas; introduz a escrita ao mundo grego e confronta um dragão guardião.","episodes":[{"title":"Fundação de Tebas","text":"Com astúcia, Cadmo estabelece a cidade e enfrenta o dragão que guarda o nascedouro."},{"title":"Linhagem tebanas","text":"Sua descendência inclui reis trágicos e heróis, marcando a genealogia da tragédia."}],"sources":[{"text":"Tradições tebanas","level":2}]},
+    {"id":"aeneas_expanded","n":"Eneias","g":"Αἰνείας","translit":"Aineías","c":"hero","definition":"Herói troiano cuja jornada pós-Guerra de Troia o conduz a novos destinos; central em tradições que ligam mitologias gregas e romanas.","episodes":[{"title":"Fuga de Troia","text":"Eneias lidera sobreviventes em peregrinação que desemboca em fundação e genealogia romana."},{"title":"Transmissão de legado","text":"Eneias personifica continuidade e destino civilizatório."}],"sources":[{"text":"Tradições troianas e romanas","level":2}]},
+
+    {"id":"polifemo","n":"Polifemo","g":"Πολύφημος","translit":"Polýphēmos","c":"monster","definition":"Ciclope gigante, filho de Poseidon em algumas tradições; figura central no episódio de Odisseu.","narrative":"Polifemo encontra Odisseu e seus homens na caverna; devora alguns, mas é enganado e cegado por Odisseu, que foge montado em carneiros.","episodes":[{"title":"O encontro com Odisseu","text":"Odisseu e seus homens ficam presos na caverna; Odisseu dá ao ciclope vinho, o embriaga e o cega com uma estaca afiada."},{"title":"A maldição de Polifemo","text":"Ao ser cegado, Polifemo invoca seu pai (Poseidon) e pede vingança contra Odisseu, causando longos infortúnios ao herói."},{"title":"Iconografia e tradições posteriores","text":"Polifemo aparece em vasos e textos como arquétipo do bárbaro selvagem e da astúcia grega."}],"iconography":"Figura maciça, olho único no centro da testa; representado em cenas de luta ou cegueira.","sources":[{"text":"Homero, Odisseia","level":1}]},
+    {"id":"brontes","n":"Brontes","g":"Βρόντης","translit":"Brontes","c":"monster","definition":"Um dos três Ciclopes forjadores de Zeus; associado ao trovão em leituras etimológicas."},
+    {"id":"steropes","n":"Estéropes","g":"Στερόπης","translit":"Sterópēs","c":"monster","definition":"Ciclope forjador, tradicionalmente ligado à produção de armas divinas."},
+    {"id":"arges","n":"Árges","g":"Ἄργης","translit":"Argēs","c":"monster","definition":"Um dos Ciclopes clássicos, associado à produção do raio/relâmpago entregue a Zeus."},
+    {"id":"briareu","n":"Briareu","g":"Βριάρεως","translit":"Briáreus","c":"monster","definition":"Um dos Hecatônquiros (centímanos), filhos de Gaia e Urano, possuidores de cem mãos e cinquenta cabeças; aliados decisivos de Zeus na Titanomaquia.","narrative":"Os Hecatônquiros foram inicialmente aprisionados por Urano no ventre de Gaia; libertados por Zeus, ajudaram a derrotar os Titãs.","episodes":[{"title":"Aprisionamento inicial","text":"Urano lança os Hecatônquiros no Tártaro, gerando o ressentimento de Gaia."},{"title":"Libertação e auxílio a Zeus","text":"Libertados por Zeus, os Hecatônquiros são fundamentais para dominar os Titãs com sua força excepcional."}],"sources":[{"text":"Hesíodo, Teogonia","level":1}]},
+    {"id":"cottus","n":"Cotto","g":"Κόττος","translit":"Kóttos","c":"monster","definition":"Um dos Hecatônquiros, tradicionalmente listado entre os três irmãos colossais."},
+    {"id":"gyes","n":"Gyes","g":"Γῠῆς","translit":"Gýs","c":"monster","definition":"Terceiro Hecatônquiro dos mitos, conhecido pela sua força titânica."},
+    {"id":"achelous","n":"Aquelau","g":"Ἀχελώος","translit":"Achelōos","c":"minor_divinity","definition":"Divindade-rio e personificação do Aquelau; frequentemente rival em lendas de cortejo (ex.: disputa por Dejanira).","narrative":"Aquelau aparece em episódios onde disputa por amores e em transformações (capaz de assumir formas diversas).","episodes":[{"title":"Disputa por Dejanira","text":"Aquelau disputa com Héracles por Dejanira; Héracles vence a transformação do rio-deus em touro."},{"title":"Personificação fluvial e cultos locais","text":"Cultos ao rio e a sua divindade aparecem em regiões do Epiro e Aitólia."}],"sources":[{"text":"Tradições mitológicas","level":2}]},
+    {"id":"alpheus","n":"Alfeu","g":"Ἀλφεῖος","translit":"Alpheîos","c":"minor_divinity","definition":"Rio personificado do Peloponeso; mitos envolvendo ninfas e transformações (ex.: Arethusa)."},
+    {"id":"scamander","n":"Escamandro","g":"Σκάμανδρος","translit":"Skámandros","c":"minor_divinity","definition":"Rio perto de Troia; aparece na Ilíada como combatente e característica do teatro de guerra."},
+    {"id":"thetis","n":"Tétide","g":"Θέτις","translit":"Thétis","c":"nymph","definition":"Nereida, mãe de Aquiles; associada ao mar e a poderes aquáticos especiais.","narrative":"Casada com Peleu, é mãe de Aquiles; envolve-se em mitos do destino do herói e possui poderes de metamorfose.","episodes":[{"title":"Casamento com Peleu","text":"O casamento de Tétide e Peleu reúne deuses e homens, e o fruto desta união é Aquiles."},{"title":"Proteção a Aquiles","text":"Tétide intervém para proteger seu filho, tendo papel em episódios que moldam o destino do herói."}],"sources":[{"text":"Homero; tradições heroicas","level":1}]},
+    {"id":"amphitrite","n":"Anfitrite","g":"Ἀμφιτρίτη","translit":"Amphitritē","c":"nymph","definition":"Nereida que se torna esposa de Poseidon; rainha das águas em contextos posteriores.","narrative":"Anfitrite relutou inicialmente em casar com Poseidon; posteriormente virou sua consorte e mãe de diversas figuras marinhas.","sources":[{"text":"Tradição clássica","level":2}]},
+    {"id":"galatea","n":"Galateia","g":"Γαλάτεια","translit":"Galáteia","c":"nymph","definition":"Nereida frequentemente associada a Pã/Polifemo em variações literárias; figura de beleza marinha."},
+    {"id":"thanatos","n":"Thanatos","g":"Θάνατος","translit":"Thánatos","c":"daimon","definition":"Personificação da morte não-violenta; irmão de Hipnos e filho de Nix em muitas fontes.","narrative":"Thanatos figura na literatura como presença inevitável e, por vezes, alvo de embates (heróis que tentam evitá-lo).","episodes":[{"title":"Relação com Hipnos","text":"Thanatos e Hipnos, irmãos, intervêm nas histórias de sonhos e destinos; sua família é ligada à noite (Nix)."}],"sources":[{"text":"Hesíodo; tradições posteriores","level":2}]},
+    {"id":"hypnos","n":"Hipnos","g":"Ὕπνος","translit":"Hypnos","c":"daimon","definition":"Personificação do sono; irmão de Thanatos, atua em lendas sobre repouso, sonhos e estados de liminaridade."},
+    {"id":"eris","n":"Éris","g":"Ἔρις","translit":"Éris","c":"daimon","definition":"Personificação do conflito e discórdia; conhecida por provocar a disputa que leva ao Juízo de Páris em variantes."},
+    {"id":"nereus_expanded","n":"Nereu","g":"Νηρεύς","translit":"Nēreús","c":"minor_divinity","definition":"O 'Velho do Mar', divindade marinha justa, sábia e de aparência mansa, capaz de mudar de forma; pai das cinquenta Nereidas.","relations":{"parents":{"primary":["pontus","gaia"],"source":{"text":"Hesíodo"}}},"narrative":"Ao contrário de outras divindades marinhas mais ameaçadoras, Nereu é descrito por Hesíodo como veraz e gentil, guardião de conhecimento profético que só revela sob coerção.","episodes":[{"title":"A captura por Héracles","text":"Héracles precisa capturar e imobilizar Nereu, que muda de forma continuamente, para arrancar-lhe a informação sobre o caminho até o Jardim das Hespérides."}],"sources":[{"text":"Hesíodo, Teogonia, vv. 233–239","level":1}]},
+    {"id":"phorcys","n":"Phorcys","g":"Φόρκυς","translit":"Phorkýs","c":"monster","definition":"Divindade marinha ligada a monstros do mar e posições liminares (pai de Górgonas em algumas versões)."},
+    {"id":"echidna","n":"Equidna","g":"Ἔχιδνα","translit":"Ékhidna","c":"monster","definition":"Metade mulher, metade serpente; mãe de muitos monstros (Cérbero, Hidra, Quimera etc.) em várias tradições.","narrative":"Equidna é matriz de monstros que desafiam heróis; seu papel explica a profusão de criaturas que povoam as mitologias heroicas.","episodes":[{"title":"Progenitora de monstros","text":"Equidna, unida a Tifão ou outros, gera monstros que serão enfrentados por heróis como Héracles e Perseu."},{"title":"Localização mítica","text":"Associada a cavernas e lugares liminares; pode ser vista como ancestralidade da ameaça bestial."}],"sources":[{"text":"Tradições mitológicas","level":2}]},
+    {"id":"scylla","n":"Cila","g":"Σκύλλα","translit":"Skúlla","c":"monster","definition":"Monstro marinho que devora marinheiros; antagonista de personagens em viagens como a de Odisseu.","narrative":"Transformada por inimigos/juntas divinas em uma criatura feroz, Cila ocupa um estreito marítimo rivalizando com Caribdis.","episodes":[{"title":"Perigo no estreito","text":"Navegadores evitam suas rochas; Odisseu (e outros) enfrentam os perigos das duas margens (Cila e Caribdis)."}],"sources":[{"text":"Tradição épica","level":2}]},
+    {"id":"scylla_alt","n":"Scylla (var.)","c":"monster","definition":"Variante do monstro marinho que assombra estreitos de navegação."},
+    {"id":"sphinx","n":"Esfinge","g":"Σφίγξ","translit":"Sphínx","c":"monster","definition":"Criatura liminar com corpo de leão e cabeça humana; famosa pelo enigma posto aos viajantes (morte para os que falham).","narrative":"A Esfinge ridiculariza Tebas até ser derrotada por Édipo, cuja inteligência soluciona o enigma e liberta a cidade.","episodes":[{"title":"O enigma de Tebas","text":"A esfinge impõe enigma e devora os que falham; Édipo responde corretamente e causa a morte da criatura."},{"title":"Simbolismo liminar","text":"A esfinge encarna o limiar entre conhecimento e catástrofe, entre humano e bestial."}],"sources":[{"text":"Tradições tebanas","level":2}]},
+    {"id":"chimera","n":"Quimera","g":"Χίμαιρα","translit":"Khimaira","c":"monster","definition":"Monstro híbrido (leão/cabra/serpente) derrotado por Belerofonte."},
+    {"id":"nemean_lion","n":"Leão de Nemeia","g":"Λέων Νεμέας","translit":"Leon Nemeas","c":"monster","definition":"Monstro invulnerável derrotado por Héracles no primeiro de seus trabalhos."},
+    {"id":"orthus","n":"Ortro","g":"Ορθρός","translit":"Orthos","c":"monster","definition":"Cão monstruoso de múltiplas cabeças, associado a Ladão e Cérbero; às vezes guardião de rebanhos/tesouros."},
+    {"id":"ladon","n":"Ladão","g":"Λάδων","translit":"Ládōn","c":"monster","definition":"Dragão que guarda as maçãs das Hespérides; morto por heróis em tradições variadas."},
+    {"id":"gorgons","n":"Górgonas","g":"Γοργόνες","translit":"Gorgónes","c":"monster","definition":"Conjunto de irmãs monstruosas (Medusa, Esteno, Euríale); Medusa é a mais conhecida e mortal."},
+    {"id":"graeae","n":"Greias","g":"Γραῖαι","translit":"Graiai","c":"monster","definition":"Três irmãs idosas que compartilham um olho e um dente; auxiliam Perseu por coerção."},
+    {"id":"harpies","n":"Harpias","g":"Ἁρπυίαι","translit":"Harpúiai","c":"monster","definition":"Entidades aladas que perseguem e atormentam; muitas vezes agentes de punição divina."},
+    {"id":"oceanids_group","n":"Oceânides (seleção)","c":"nymph","definition":"Conjunto de ninfas aquáticas filhas de Oceano e Tétis; numerosas e associadas a fontes e rios."},
+    {"id":"nereids_group","n":"Nereidas (seleção)","c":"nymph","definition":"Nereidas, filhas de Nereu, espíritos do mar associadas a navegação e auxílio aos marinheiros."},
+    {"id":"theseus","n":"Teseu","g":"Θησεύς","translit":"Thēseús","c":"hero","definition":"Fundador-heroico de Atenas; mata o Minotauro, participa de fundações cívicas.","narrative":"Teseu simboliza a transição de violência ritual para política institucional; seus atos fundam instituições da cidade.","episodes":[{"title":"O Minotauro e Creta","text":"Teseu entra no labirinto, vence o Minotauro com ajuda de Ariadne e devolve a autonomia a Atenas."},{"title":"Fundação de Atenas","text":"Sua ação política e mítica cria poder e identidade atenienses."}],"sources":[{"text":"Tradições atenienses","level":2}]},
+    {"id":"nile","n":"Nilo","g":"Νεῖλος","translit":"Neîlos","c":"minor_divinity","definition":"Personificação do rio Nilo em tradições helenísticas e romanas, nomeado entre os Potamoi."},
+    {"id":"clymene","n":"Clymene","g":"Κλυμένη","translit":"Klymēnē","c":"nymph","definition":"Uma das Oceânides; nome recorrente em genealogias mitológicas."},
+    {"id":"metis","n":"Mêtis","g":"Μῆτις","translit":"Mêtis","c":"nymph","definition":"Titânica da astúcia em algumas tradições (também mãe de Atena em versões)."},
+    {"id":"calypso","n":"Calipso","g":"Καλυψώ","translit":"Kalupsō","c":"nymph","definition":"Ninfa que retém Odisseu por anos em sua ilha."},
+    {"id":"thetis2","n":"Tétide (var.)","translit":"Thétis","c":"nymph","definition":"Uma das Nereidas, mãe de Aquiles (já incluída como thetis)."},
+    {"id":"galatea2","n":"Galatea (var.)","translit":"Galáteia","c":"nymph","definition":"Nereida amada por Polifemo em tradições literárias posteriores."},
+    {"id":"nemesis","n":"Nêmesis","g":"Νέμεσις","translit":"Némesis","c":"daimon","definition":"Personificação da retribuição; filha de Nix em algumas versões; regula equilíbrio moral."},
+    {"id":"geras","n":"Geras","g":"Γέρας","translit":"Géras","c":"daimon","definition":"Personificação da velhice; acompanhante de deuses e mortais."},
+    {"id":"momus","n":"Momus","g":"Μῶμος","translit":"Mômos","c":"daimon","definition":"Personificação do sarcasmo e crítica; figura satírica nas fontes."},
+    {"id":"prometheus","n":"Prometeu","g":"Προμηθεύς","translit":"Promētheús","c":"daimon","definition":"Titânico promotor da humanidade; responsável por roubos de fogo e punições divinas.","narrative":"Prometeu favorece a humanidade, desafiando Zeus; sua punição e eventual libertação modelam temas de ousadia civilizadora.","episodes":[{"title":"Roubo do fogo","text":"Prometeu subtrai o fogo dos deuses para dá-lo aos mortais, promovendo tecnologia e civilidade."},{"title":"Punição e libertação","text":"Punido com acorrentamento e tormento, em algumas versões Prometeu é eventualmnete libertado por Héracles."}],"sources":[{"text":"Hesíodo; tradições trágicas","level":1}]},
+    {"id":"atlas","n":"Atlas","g":"Ἄτλας","translit":"Átlas","c":"titan","definition":"Titã condenado a sustentar os céus/firmamento; figura que explica a geografia mítica atlântica.","episodes":[{"title":"Condenação pós-Titanomaquia","text":"Atlas recebe o fardo de sustentar os céus como punição pela guerra contra os Olímpicos."}],"sources":[{"text":"Hesíodo; tradições geográficas","level":2}]},
+    {"id":"tityos","n":"Tityos","g":"Τιτυός","translit":"Tityós","c":"monster","definition":"Gigante punido no Hades por tentativa de violação; parte do repertório punitivo do submundo."}
+  ],
+  "places":[
+    {"id":"delfos","n":"Delfos","type":"lugar sagrado","desc":"Santuário oracular associado a Apolo e, em camadas arcaicas, a Gaia."},
+    {"id":"tartaro","n":"Tártaro","type":"abismo","desc":"Abismo profundo; lugar mítico de confinação."},
+    {"id":"olimpo","n":"Monte Olimpo","type":"monte","desc":"Morada dos deuses olímpicos."}
+  ],
+  "objects":[],
+  "houses":[],
+  "cycles":[]
+};
+
+/* build maps */
+const charMap = {}; (DATA.characters||[]).forEach(c=> charMap[c.id]=c);
+const placeMap = {}; (DATA.places||[]).forEach(p=> placeMap[p.id]=p);
+const objectMap = {}; (DATA.objects||[]).forEach(o=> objectMap[o.id]=o);
+
+/* =========================
+   Construção do mapa canônico
+   =========================
+   - Normaliza nomes (remove parênteses/qualificadores) e escolhe um id canônico por nome.
+   - Preferência: id contendo "expanded" ganha; senão, ficha com definição mais longa ganha.
+*/
+const canonicalByName = {};    // nameKey -> canonical character object
+const canonicalIdFor = {};     // id -> canonicalId
+
+function nameKeyForCharacter(c){
+  if(!c || !c.n) return '';
+  const stripped = c.n.replace(/\s*\(.*\)\s*/,'').trim();
+  return stripped.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+
+(DATA.characters||[]).forEach(c=>{
+  const key = nameKeyForCharacter(c);
+  const existing = canonicalByName[key];
+  if(!existing){
+    canonicalByName[key] = c;
+    canonicalIdFor[c.id] = c.id;
+  } else {
+    const preferC = (c.id && c.id.toLowerCase().includes('expanded'));
+    const preferE = (existing.id && existing.id.toLowerCase().includes('expanded'));
+    let pick = existing;
+    if(preferC && !preferE) pick = c;
+    else if(!preferC && preferE) pick = existing;
+    else {
+      const lenC = (c.definition||'').length;
+      const lenE = (existing.definition||'').length;
+      pick = lenC > lenE ? c : existing;
+    }
+    canonicalByName[key] = pick;
+    canonicalIdFor[pick.id] = pick.id;
+    canonicalIdFor[existing.id] = pick.id;
+    canonicalIdFor[c.id] = pick.id;
+  }
+});
+(DATA.characters||[]).forEach(c=> { if(!canonicalIdFor[c.id]) canonicalIdFor[c.id] = c.id; });
+
+/* sections (rótulos plurais padronizados) */
+const SECTIONS = [
+  {id:'cosmogonia', label:'Cosmogonia'},
+  {id:'primordiais', label:'Deuses primordiais'},
+  {id:'titas', label:'Titãs'},
+  {id:'olimpicos', label:'Deuses Olímpicos'},
+  {id:'ctonicas', label:'Deuses menores'},
+  {id:'houses', label:'Grandes casas heroicas'},
+  {id:'heroes', label:'Heróis'},
+  {id:'monstros', label:'Monstros e criaturas centrais'},
+  {id:'objects', label:'Objetos míticos'},
+  {id:'places', label:'Lugares míticos'},
+  {id:'cycles', label:'Grandes ciclos narrativos'}
+];
+
+/* populate nav com contagens canônicas */
+function countForSectionCanonical(sectionId){
+  const chars = DATA.characters || [];
+  const ids = chars
+    .filter(c=>{
+      switch(sectionId){
+        case 'primordiais': return c.c==='primordial';
+        case 'titas': return c.c==='titan';
+        case 'olimpicos': return c.c==='olympian';
+        case 'ctonicas': return ['minor_divinity','daimon','nymph'].includes(c.c);
+        case 'heroes': return ['hero','demigod','mortal'].includes(c.c);
+        case 'monstros': return ['monster','giant'].includes(c.c);
+        case 'cosmogonia': return ['primordial','daimon'].includes(c.c);
+        default: return false;
+      }
+    })
+    .map(c => canonicalIdFor[c.id]);
+  return [...new Set(ids)].length;
+}
+
+const navList = document.getElementById('nav-list');
+SECTIONS.forEach((s,i)=>{
+  const btn=document.createElement('button');
+  btn.className='nav-item';
+  const count = (s.id==='places') ? (DATA.places||[]).length : countForSectionCanonical(s.id);
+  btn.innerHTML = `<span>${s.label}</span><span class="count-badge">(${count})</span>`;
+  btn.dataset.sec=s.id;
+  if(s.id==='primordiais') btn.classList.add('active');
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+    renderSection(s.id);
+  });
+  navList.appendChild(btn);
+});
+
+/* refs */
+const grid = document.getElementById('grid');
+const viewTitle = document.getElementById('view-title');
+const panel = document.getElementById('panel');
+const panelContent = document.getElementById('panel-content');
+const suggestions = document.getElementById('suggestions');
+
+function initials(name){ if(!name) return '?'; return name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function normalize(s){ return (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function relationBlock(title, inner){ return `<div class="rel-block"><div class="rel-title">${title}</div><div>${inner}</div></div>`; }
+function getChildrenOf(id){ return (DATA.characters||[]).filter(ch=>{ if(!ch.relations || !ch.relations.parents) return false; const p = ch.relations.parents; const primary = p.primary || []; if(primary.includes(id)) return true; const alts = p.alternatives || []; return alts.some(a => (a.parents||[]).includes(id)); }); }
+
+/* initial: abrir a seção 'primordiais' por padrão */
+renderSection('primordiais');
+
+/* RENDERERS (usam canonicalIdFor para deduplicar) */
+function clearAndTitle(t){ viewTitle.textContent = t; grid.innerHTML = ''; }
+
+function idsForCategory(catKey){
+  const items = (DATA.characters||[]).filter(c => c.c === catKey);
+  const mapped = items.map(c => canonicalIdFor[c.id]);
+  return [...new Set(mapped)];
+}
+
+function renderSection(id){
+  switch(id){
+    case 'cosmogonia': renderCosmogonia(); break;
+    case 'primordiais': renderByCategoryKey('primordial','Deuses primordiais'); break;
+    case 'titas': renderByCategoryKey('titan','Titãs'); break;
+    case 'olimpicos': renderByCategoryKey('olympian','Deuses Olímpicos'); break;
+    case 'ctonicas': renderByCategoryKey('minor_divinity','Deuses menores'); break;
+    case 'houses': renderHouses(); break;
+    case 'heroes': renderHeroes(); break;
+    case 'monstros': renderMonsters(); break;
+    case 'objects': renderObjects(); break;
+    case 'places': renderPlaces(); break;
+    case 'cycles': renderCycles(); break;
+    default: renderIndex(); break;
+  }
+}
+
+function renderCosmogonia(){
+  clearAndTitle('Cosmogonia');
+  const frag=document.createDocumentFragment();
+  const ids = (DATA.characters||[]).filter(c=>['primordial','daimon'].includes(c.c)).map(c=>canonicalIdFor[c.id]);
+  const unique = [...new Set(ids)];
+  unique.forEach(id=>{
+    const p = charMap[id];
+    if(!p) return;
+    const card=document.createElement('div'); card.className='card';
+    const label = SPECIAL_LABELS[id] || (CATEGORY_META[p.c] ? CATEGORY_META[p.c].label : '');
+    card.innerHTML = `<div><div class="grid-name">${p.n}</div><div class="sub">${label}</div></div><div style="color:var(--ink-dim);margin-top:6px">${p.definition? p.definition.substring(0,140):''}</div>`;
+    card.addEventListener('click', ()=> showCharacter(id));
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+}
+
+function renderByCategoryKey(catKey,title){
+  clearAndTitle(title||((CATEGORY_META[catKey]||{}).label||catKey));
+  const ids = idsForCategory(catKey);
+  const items = ids.map(id => charMap[id]).filter(Boolean).sort((a,b)=>(a.n||'').localeCompare(b.n||'','pt'));
+  const frag=document.createDocumentFragment();
+  items.forEach(item=>{
+    const card=document.createElement('div'); card.className='card';
+    const label = SPECIAL_LABELS[item.id] || (CATEGORY_META[item.c] ? CATEGORY_META[item.c].label : '');
+    card.innerHTML = `<div><div class="grid-name">${item.n}</div><div class="sub">${label}</div></div><div style="color:var(--ink-dim);margin-top:6px">${item.definition?item.definition.substring(0,120):''}</div>`;
+    card.addEventListener('click', ()=> showCharacter(item.id));
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+}
+
+function renderMonsters(){
+  clearAndTitle('Monstros e criaturas centrais');
+  const ids = [...new Set((DATA.characters||[]).filter(c=>['monster','giant'].includes(c.c)).map(c=>canonicalIdFor[c.id]))];
+  const frag=document.createDocumentFragment();
+  ids.forEach(id=>{
+    const m = charMap[id]; if(!m) return;
+    const card=document.createElement('div'); card.className='card';
+    card.innerHTML = `<div><div class="grid-name">${m.n}</div><div class="sub">Monstro</div></div><div style="color:var(--ink-dim);margin-top:6px">${m.definition?m.definition.substring(0,120):''}</div>`;
+    card.addEventListener('click', ()=> showCharacter(id));
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+}
+
+function renderPlaces(){ clearAndTitle('Lugares míticos'); const frag=document.createDocumentFragment(); (DATA.places||[]).forEach(pl=>{ const card=document.createElement('div'); card.className='card'; card.innerHTML=`<div><div class="grid-name">${pl.n}</div><div class="sub">Lugar mítico</div></div><div style="color:var(--ink-dim);margin-top:6px">${pl.desc||''}</div>`; card.addEventListener('click', ()=> showPlace(pl.id)); frag.appendChild(card); }); grid.appendChild(frag); }
+
+function renderHeroes(){ clearAndTitle('Heróis'); const ids = [...new Set((DATA.characters||[]).filter(c=>['hero','demigod','mortal'].includes(c.c)).map(c=>canonicalIdFor[c.id]))]; const items = ids.map(id=>charMap[id]).filter(Boolean).sort((a,b)=>(a.n||'').localeCompare(b.n||'','pt')); const frag=document.createDocumentFragment(); items.forEach(h=>{ const card=document.createElement('div'); card.className='card'; card.innerHTML=`<div><div class="grid-name">${h.n}</div><div class="sub">Herói</div></div><div style="color:var(--ink-dim);margin-top:6px">${h.definition?h.definition.substring(0,120):''}</div>`; card.addEventListener('click', ()=> showCharacter(h.id)); frag.appendChild(card); }); grid.appendChild(frag); }
+
+function renderHouses(){ clearAndTitle('Grandes casas heroicas'); const frag=document.createDocumentFragment(); (DATA.houses||[]).forEach(h=>{ const card=document.createElement('div'); card.className='card'; card.innerHTML = `<div><div class="grid-name">${h.n}</div><div class="sub">Casa / Linhagem</div></div><div style="color:var(--ink-dim);margin-top:6px">${h.desc||''}</div>`; card.addEventListener('click', ()=> showHouse(h.id)); frag.appendChild(card); }); grid.appendChild(frag); }
+
+function renderObjects(){ clearAndTitle('Objetos míticos'); const frag=document.createDocumentFragment(); (DATA.objects||[]).forEach(o=>{ const card=document.createElement('div'); card.className='card'; card.innerHTML=`<div><div class="grid-name">${o.n}</div><div class="sub">Objeto mítico</div></div><div style="color:var(--ink-dim);margin-top:6px">${o.desc||''}</div>`; card.addEventListener('click', ()=> showObject(o.id)); frag.appendChild(card); }); grid.appendChild(frag); }
+
+function renderCycles(){ clearAndTitle('Grandes ciclos narrativos'); const frag=document.createDocumentFragment(); (DATA.cycles||[]).forEach(c=>{ const card=document.createElement('div'); card.className='card'; card.innerHTML=`<div><div class="grid-name">${c.n}</div><div class="sub">Ciclo narrativo</div></div><div style="color:var(--ink-dim);margin-top:6px">${c.desc||''}</div>`; card.addEventListener('click', ()=> showCycle(c.id)); frag.appendChild(card); }); grid.appendChild(frag); }
+
+function renderIndex(){ clearAndTitle('Índice — Seções'); const frag=document.createDocumentFragment(); SECTIONS.forEach(s=>{ const card=document.createElement('div'); card.className='card'; const count = (s.id==='places') ? (DATA.places||[]).length : countForSectionCanonical(s.id); card.innerHTML=`<div><div class="grid-name">${s.label}</div><div class="sub">Seção</div></div><div style="color:var(--ink-dim);margin-top:6px">Itens: ${count}</div>`; card.addEventListener('click', ()=> { document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active', x.dataset.sec===s.id)); renderSection(s.id); }); frag.appendChild(card); }); grid.appendChild(frag); }
+
+/* helper para label a mostrar nas sugestões e no header */
+function labelForCharacterId(id){
+  if(SPECIAL_LABELS[id]) return SPECIAL_LABELS[id];
+  const ch = charMap[id];
+  if(!ch) return 'Personagem';
+  const meta = CATEGORY_META[ch.c];
+  return meta ? meta.label : 'Personagem';
+}
+
+/* showCharacter: recebe id canônico (se for alias, canonicalIdFor já mapeou) */
+function showCharacter(id){
+  const canon = canonicalIdFor[id] || id;
+  const d = charMap[canon]; if(!d) return;
+  let color = '#666';
+  for(const k in CATEGORY_META){ if(d.c===k) color=CATEGORY_META[k].color; }
+  let header = `<div style="display:flex;gap:12px;align-items:center">`;
+  header += `<div style="width:96px;height:96px;border-radius:999px;background:${color}22;border:2px solid ${color};display:flex;align-items:center;justify-content:center;font-family:'Cinzel';font-size:32px">${initials(d.n)}</div>`;
+  header += `<div>`;
+  header += `<div class="character-name">${d.n || ''}</div>`;
+  if(d.g) header += `<div class="greek-name">${d.g}</div>`;
+  if(d.translit) header += `<div class="meta-line">Transliteração: ${d.translit}</div>`;
+  if(d.r) header += `<div class="meta-line">Equivalente romano: ${d.r}</div>`;
+  const catMeta = CATEGORY_META[d.c] || {label:d.c, section:null};
+  const labelToShow = labelForCharacterId(d.id) || catMeta.label;
+  header += `<div style="color:var(--ink-dim);margin-top:8px">${catMeta.section?`<button class="small-btn" data-section="${catMeta.section}">${labelToShow}</button>`:labelToShow}</div>`;
+  header += `</div></div>`;
+
+  let html = `<button class="close" onclick="panel.style.display='none'">×</button>${header}`;
+
+  if(d.definition) html += `<div style="margin-top:12px">${d.definition}</div>`;
+  if(d.etymology) html += relationBlock('Etimologia', `<div class="rel-item">${d.etymology}</div>`);
+
+  if(d.relations && d.relations.parents){
+    const primary = d.relations.parents.primary || [];
+    const parentsHtml = primary.length ? primary.map(pid=>`<button class="small-btn" data-type="character" data-id="${canonicalIdFor[pid]||pid}">${(charMap[canonicalIdFor[pid]||pid]?charMap[canonicalIdFor[pid]||pid].n:pid)}</button>`).join(' ') : '<div style="color:var(--ink-dim)">Nenhuma.</div>';
+    html += relationBlock('Ascendência', parentsHtml);
+  }
+
+  // Descendência consolidada (usa canonical ids)
+  let descendantContent = '';
+  let hasDesc = false;
+  if(d.relations && d.relations.descendants_by_consort && d.relations.descendants_by_consort.length){
+    d.relations.descendants_by_consort.forEach(group=>{
+      const title = group.label || '';
+      const items = (group.items||[]).map(id => {
+        const cid = canonicalIdFor[id] || id;
+        if(charMap[cid]) return `<button class="small-btn" data-type="character" data-id="${cid}">${charMap[cid].n}</button>`;
+        if(placeMap[id]) return `<button class="small-btn" data-type="place" data-id="${id}">${placeMap[id].n}</button>`;
+        return id;
+      }).join(' ');
+      descendantContent += `<div>${title?`<div class="episode-title">${title}</div>`:''}<div style="margin-top:6px">${items || '<span style="color:var(--ink-dim)">—</span>'}</div></div>`;
+      hasDesc = hasDesc || (group.items && group.items.length);
+    });
+  } else {
+    let descendants = d.relations && d.relations.descendants ? d.relations.descendants.slice() : [];
+    const children = getChildrenOf(d.id).map(c=>canonicalIdFor[c.id]||c.id);
+    children.forEach(ch=>{ if(!descendants.includes(ch)) descendants.push(ch); });
+    if(descendants.length){
+      descendantContent = descendants.map(id => {
+        const cid = canonicalIdFor[id] || id;
+        return charMap[cid]?`<button class="small-btn" data-type="character" data-id="${cid}">${charMap[cid].n}</button>`: (placeMap[id]?`<button class="small-btn" data-type="place" data-id="${id}">${placeMap[id].n}</button>`: id);
+      }).join(' ');
+      hasDesc = true;
+    }
+  }
+  if(hasDesc) html += relationBlock('Descendência', descendantContent);
+
+  if(d.relations && d.relations.spouse && d.relations.spouse.length){
+    const sp = d.relations.spouse.map(id=> { const cid = canonicalIdFor[id]||id; return charMap[cid]?`<button class="small-btn" data-type="character" data-id="${cid}">${charMap[cid].n}</button>`:id; }).join(' ');
+    html += relationBlock('Relações Conjugais', sp);
+  }
+
+  if(d.episodes && d.episodes.length){
+    const eps = d.episodes.map(e=>{
+      if(typeof e === 'string') return `<div class="rel-item">${e}</div>`;
+      const t = e.title ? `<div class="episode-title">${e.title}</div>` : '';
+      const b = e.text ? `<div class="episode-text">${e.text}</div>` : '';
+      return `<div class="rel-item">${t}${b}</div>`;
+    }).join('');
+    html += relationBlock('Principais episódios', eps);
+  }
+
+  if(d.narrative) html += relationBlock('Narrativa mítica', `<div class="rel-item">${d.narrative}</div>`);
+  if(d.iconography) html += relationBlock('Iconografia', `<div class="rel-item">${d.iconography}</div>`);
+
+  if(d.objects_associated && d.objects_associated.length){
+    const items = d.objects_associated.map(id => objectMap[id]?`<button class="small-btn" data-type="object" data-id="${id}">${objectMap[id].n}</button>`:id).join(' ');
+    html += relationBlock('Objetos associados', items);
+  }
+  if(d.places_associated && d.places_associated.length){
+    const items = d.places_associated.map(id => placeMap[id]?`<button class="small-btn" data-type="place" data-id="${id}">${placeMap[id].n}</button>`:id).join(' ');
+    html += relationBlock('Lugares associados', items);
+  }
+
+  if(d.variants && d.variants.length) html += relationBlock('Variantes tradicionais', d.variants.map(v=>`<div class="rel-item">${v.text}</div>`).join(''));
+
+  if(d.sources && d.sources.length) html += `<div class="rel-block"><div class="rel-title">Fontes</div>${d.sources.map(s=>`<div class="rel-item">${s.text}</div>`).join('')}</div>`;
+
+  panelContent.innerHTML = html;
+  panel.style.display='block';
+
+  // wire buttons
+  panelContent.querySelectorAll('[data-type]').forEach(btn=> btn.addEventListener('click', ()=> {
+    const t = btn.getAttribute('data-type'), iid = btn.getAttribute('data-id');
+    if(t==='character') showCharacter(iid);
+    if(t==='place') showPlace(iid);
+    if(t==='object') showObject(iid);
+  }));
+  panelContent.querySelectorAll('[data-section]').forEach(btn=> btn.addEventListener('click', ()=> {
+    const sec = btn.getAttribute('data-section'); document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active', x.dataset.sec===sec)); renderSection(sec);
+  }));
+  panelContent.querySelectorAll('[data-toggle]').forEach(t=> t.addEventListener('click', ()=> {
+    const key = t.getAttribute('data-toggle'); const cid = key.replace('parents_',''); const ch = charMap[cid];
+    if(!ch || !ch.relations || !ch.relations.parents || !ch.relations.parents.alternatives) return;
+    const alts = ch.relations.parents.alternatives.map(a=>`<div style="margin-top:6px;color:var(--ink-dim)">${(a.parents||[]).map(pid=>charMap[canonicalIdFor[pid]||pid]?charMap[canonicalIdFor[pid]||pid].n:pid).join(' + ')} — ${a.source? a.source.text : ''}${a.note?(' — '+a.note):''}</div>`).join('');
+    panelContent.innerHTML = `<button class="close" onclick="panel.style.display='none'">×</button><div style="font-family:Cinzel;font-size:18px;color:var(--gold)">${ch.n} — Alternativas parentais</div><div style="margin-top:10px">${alts}</div>`; panel.style.display='block';
+  }));
+}
+
+/* showPlace / showObject minimal */
+function showPlace(id){ const p = placeMap[id]; if(!p) return; let html=`<button class="close" onclick="panel.style.display='none'">×</button><div style="font-family:Cinzel;font-size:18px;color:var(--gold)">${p.n}</div><div style="color:var(--ink-dim)">Lugar mítico</div><div style="margin-top:8px">${p.desc||''}</div>`; panelContent.innerHTML = html; panel.style.display='block'; }
+function showObject(id){ const o = objectMap[id]; if(!o) return; let html=`<button class="close" onclick="panel.style.display='none'">×</button><div style="font-family:Cinzel;font-size:18px;color:var(--gold)">${o.n}</div><div style="color:var(--ink-dim)">Objeto mítico</div><div style="margin-top:8px">${o.desc||''}</div>`; panelContent.innerHTML=html; panel.style.display='block'; }
+function showHouse(id){ const h = (DATA.houses||[]).find(x=>x.id===id); if(!h) return; let html=`<button class="close" onclick="panel.style.display='none'">×</button><div style="font-family:Cinzel;font-size:18px;color:var(--gold)">${h.n}</div><div style="color:var(--ink-dim)">Casa / Linhagem</div><div style="margin-top:8px">${h.desc||''}</div>`; panelContent.innerHTML=html; panel.style.display='block'; }
+function showCycle(id){ const c = (DATA.cycles||[]).find(x=>x.id===id); if(!c) return; let html=`<button class="close" onclick="panel.style.display='none'">×</button><div style="font-family:Cinzel;font-size:18px;color:var(--gold)">${c.n}</div><div style="color:var(--ink-dim)">Ciclo narrativo</div><div style="margin-top:8px">${c.desc||''}</div>`; panelContent.innerHTML=html; panel.style.display='block'; }
+
+/* search (melhorada e deduplicada) */
+document.getElementById('search').addEventListener('input', e=>{
+  const q = normalize(e.target.value.trim());
+  suggestions.innerHTML=''; suggestions.style.display='none';
+  if(!q) return;
+  const matchesMap = {};
+  (DATA.characters||[]).forEach(c=>{
+    if(normalize(c.n).includes(q) || (c.g && normalize(c.g).includes(q)) || (c.translit && normalize(c.translit).includes(q))){
+      const canonId = canonicalIdFor[c.id] || c.id;
+      if(matchesMap[canonId]) return;
+      const dispLabel = SPECIAL_LABELS[canonId] || (CATEGORY_META[c.c] ? CATEGORY_META[c.c].label : 'Personagem');
+      matchesMap[canonId] = {type:'character', id:canonId, name:charMap[canonId] ? charMap[canonId].n : c.n, label:dispLabel};
+    }
+  });
+  (DATA.places||[]).forEach(p=>{
+    if(normalize(p.n).includes(q)) matchesMap['place:'+p.id] = {type:'place', id:p.id, name:p.n, label:'Lugar mítico'};
+  });
+  (DATA.objects||[]).forEach(o=>{
+    if(normalize(o.n).includes(q)) matchesMap['object:'+o.id] = {type:'object', id:o.id, name:o.n, label:'Objeto mítico'};
+  });
+  const matches = Object.values(matchesMap).slice(0,25);
+  if(!matches.length) return;
+  suggestions.innerHTML = matches.map(m=>`<div class="row" data-type="${m.type}" data-id="${m.id}">${m.name} (${m.label})</div>`).join('');
+  suggestions.style.display='block';
+  suggestions.querySelectorAll('.row').forEach(r=> r.addEventListener('click', ()=> {
+    const t=r.getAttribute('data-type'), id=r.getAttribute('data-id'); document.getElementById('search').value=''; suggestions.innerHTML=''; suggestions.style.display='none';
+    if(t==='character') showCharacter(id); if(t==='place') showPlace(id); if(t==='object') showObject(id);
+  }));
+});
+
+/* index button */
+document.getElementById('btn-show-all').addEventListener('click', ()=> renderIndex());
+function renderIndex(){ clearAndTitle('Índice — Seções'); const frag=document.createDocumentFragment(); SECTIONS.forEach(s=>{ const card=document.createElement('div'); card.className='card'; const count = (s.id==='places') ? (DATA.places||[]).length : countForSectionCanonical(s.id); card.innerHTML=`<div><div class="grid-name">${s.label}</div><div class="sub">Seção</div></div><div style="color:var(--ink-dim);margin-top:6px">Itens: ${count}</div>`; card.addEventListener('click', ()=> { document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active', x.dataset.sec===s.id)); renderSection(s.id); }); frag.appendChild(card); }); grid.appendChild(frag); }
+
+window.showCharacter = showCharacter;
+window.showPlace = showPlace;
+</script>
+</body>
+</html>
